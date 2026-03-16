@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Builder - เกมสร้างธุรกิจ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg:#ffffff;--bg2:#f5f5f3;--bg3:#eeede9;
+    --text:#1a1a1a;--text2:#6b6b6b;--text3:#999;
+    --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+    --radius:8px;--radius-lg:12px;
+    --up:#1D9E75;--down:#D85A30;--blue:#378ADD;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{--bg:#1c1c1c;--bg2:#252525;--bg3:#2e2e2e;--text:#f0f0f0;--text2:#aaa;--text3:#666;--border:rgba(255,255,255,0.12);--border2:rgba(255,255,255,0.22);}
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:20px}
+  .app{background:var(--bg);border-radius:16px;width:100%;max-width:480px;min-height:600px;overflow:hidden;box-shadow:0 4px 32px rgba(0,0,0,0.12)}
+  .screen{display:none;padding:1.5rem 1.25rem}
+  .screen.active{display:block}
+  h1{font-size:26px;font-weight:700;color:var(--text);margin-bottom:6px}
+  h2{font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px}
+  h3{font-size:14px;font-weight:600;color:var(--text)}
+  p{font-size:13px;color:var(--text2);line-height:1.6}
+  label{font-size:12px;color:var(--text2);display:block;margin-top:12px;margin-bottom:4px}
+  input[type=text]{width:100%;font-size:15px;padding:10px 14px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);outline:none}
+  input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(55,138,221,0.15)}
+  .btn-primary{display:block;width:100%;padding:13px;font-size:15px;font-weight:600;background:var(--text);color:var(--bg);border:none;border-radius:var(--radius);cursor:pointer;margin-top:14px;transition:opacity .15s}
+  .btn-primary:hover{opacity:.82}
+  .btn-outline{display:block;width:100%;padding:11px 15px;font-size:13px;background:transparent;color:var(--text);border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer;margin-top:9px;text-align:left;transition:background .1s}
+  .btn-outline:hover{background:var(--bg2)}
+  .btn-outline.selected{border:2px solid var(--blue);background:var(--bg2)}
+  .btn-outline:disabled{opacity:.45;cursor:not-allowed}
+  .btn-sm{padding:6px 13px;font-size:12px;font-weight:500;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:20px;cursor:pointer;transition:background .1s}
+  .btn-sm:hover{background:var(--bg2)}
+  .stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:13px}
+  .stat-card{background:var(--bg2);border-radius:var(--radius);padding:9px 10px}
+  .stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+  .stat-value{font-size:15px;font-weight:600;color:var(--text)}
+  .stat-delta{font-size:10px;margin-top:2px}
+  .up{color:var(--up)}.down{color:var(--down)}.neutral{color:var(--text3)}
+  .tag{display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;font-weight:600;margin-bottom:8px}
+  .tag-info{background:#E6F1FB;color:#0C447C}
+  .tag-warn{background:#FAEEDA;color:#633806}
+  .tag-danger{background:#FCEBEB;color:#791F1F}
+  .tag-success{background:#EAF3DE;color:#27500A}
+  .sit-box{background:var(--bg2);border-radius:var(--radius-lg);padding:13px 15px;margin-bottom:13px;border-left:3px solid var(--blue)}
+  .finance-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+  .fin-card{border:1px solid var(--border);border-radius:var(--radius);padding:9px 11px}
+  .budget-bar-wrap{background:var(--border);border-radius:20px;height:5px;margin-top:5px;overflow:hidden}
+  .budget-bar{height:5px;border-radius:20px;transition:width .4s}
+  .chart-wrap{position:relative;width:100%;height:200px;margin:10px 0}
+  .divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+  .analysis-box{background:var(--bg2);border-radius:var(--radius-lg);padding:13px 15px;font-size:13px;color:var(--text2);line-height:1.75;white-space:pre-wrap;margin-top:10px}
+  .save-item{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;background:var(--bg)}
+  .sector-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+  .sector-card{border:1px solid var(--border);border-radius:var(--radius);padding:12px;cursor:pointer;transition:border-color .1s,background .1s}
+  .sector-card:hover{border-color:var(--blue);background:var(--bg2)}
+  .sector-card.selected{border:2px solid var(--blue);background:var(--bg2)}
+  .year-label{font-size:11px;color:var(--text3);margin-bottom:3px}
+  .prog-wrap{background:var(--bg2);border-radius:20px;height:5px;overflow:hidden;margin-bottom:13px}
+  .prog-bar{height:5px;border-radius:20px;background:var(--blue);transition:width .4s}
+  .tab-row{display:flex;gap:6px;margin-bottom:13px}
+  .tab-btn{padding:6px 15px;font-size:12px;font-weight:500;border:1px solid var(--border);border-radius:20px;cursor:pointer;background:transparent;color:var(--text2);transition:background .1s}
+  .tab-btn.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .event-log{max-height:100px;overflow-y:auto;font-size:11px;color:var(--text3);line-height:1.7;padding:9px 12px;background:var(--bg2);border-radius:var(--radius);margin-top:8px}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;align-items:center;justify-content:center}
+  .modal-bg.open{display:flex}
+  .modal-box{background:var(--bg);border-radius:var(--radius-lg);padding:22px;width:90%;max-width:360px;border:1px solid var(--border2)}
+  .result-item{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .result-item:last-child{border-bottom:none}
+  .notif{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;pointer-events:none;z-index:200;animation:fadeUp .3s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  .hero-label{font-size:11px;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:7px}
+  .api-setup-box{background:var(--bg2);border-radius:var(--radius-lg);padding:14px;margin-bottom:14px;border:1px dashed var(--border2)}
+  .api-setup-box p{font-size:12px;line-height:1.7}
+  .api-key-row{display:flex;gap:8px;margin-top:8px}
+  .api-key-row input{flex:1;font-size:13px;padding:8px 11px}
+  .api-key-row button{white-space:nowrap;padding:8px 14px;font-size:12px;font-weight:600;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- MENU -->
+<div id="s-menu" class="screen active">
+  <div class="hero-label">เกมธุรกิจจำลอง</div>
+  <h1>Business<br>Builder</h1>
+  <p style="margin-top:8px;margin-bottom:20px">ตัดสินใจ 10 ปี สร้างอาณาจักรธุรกิจของคุณ<br>พร้อม AI วิเคราะห์ผลลัพธ์จริง</p>
+
+  <div class="api-setup-box" id="api-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span style="font-size:12px;font-weight:600;color:var(--text)">🔑 API Key (สำหรับ AI วิเคราะห์)</span>
+      <span id="api-status" style="font-size:11px;color:var(--text3)">ยังไม่ได้ตั้งค่า</span>
+    </div>
+    <p>ใส่ Anthropic API Key เพื่อเปิดใช้งาน AI วิเคราะห์ธุรกิจ<br>รับ Key ฟรีได้ที่ <a href="https://console.anthropic.com" target="_blank" style="color:var(--blue)">console.anthropic.com</a></p>
+    <div class="api-key-row">
+      <input type="text" id="api-key-input" placeholder="sk-ant-..." />
+      <button onclick="saveApiKey()">บันทึก</button>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="showScreen('s-new')">เริ่มธุรกิจใหม่ →</button>
+  <button class="btn-outline" onclick="showScreen('s-saves')" style="text-align:center">โหลดเกมที่บันทึกไว้</button>
+</div>
+
+<!-- NEW GAME -->
+<div id="s-new" class="screen">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+    <button class="btn-sm" onclick="showScreen('s-menu')">← กลับ</button>
+    <h2 style="margin:0">ตั้งค่าธุรกิจ</h2>
+  </div>
+  <label>ชื่อธุรกิจของคุณ</label>
+  <input type="text" id="bizNameInput" placeholder="เช่น ร้านกาแฟสุขใจ" maxlength="40"/>
+  <label>ประเภทธุรกิจ</label>
+  <div class="sector-grid">
+    <div class="sector-card" onclick="selectSector('food','ร้านอาหาร','🍜')">
+      <div style="font-size:22px;margin-bottom:4px">🍜</div>
+      <div style="font-size:13px;font-weight:600;color:var(--text)">ร้านอาหาร</div>
+      <div style="font-size:11px;color:var(--text2)">อาหาร / เครื่องดื่ม</div>
+    </div>
+    <div class="sector-card" onclick="selectSector('tech','เทคโนโลยี','💻')">
+      <div style="font-size:22px;margin-bottom:4px">💻</div>
+      <div style="font-size:13px;font-weight:600;color:var(--text)">เทคโนโลยี</div>
+      <div style="font-size:11px;color:var(--text2)">แอป / ซอฟต์แวร์</div>
+    </div>
+    <div class="sector-card" onclick="selectSector('retail','ค้าปลีก','🛍️')">
+      <div style="font-size:22px;margin-bottom:4px">🛍️</div>
+      <div style="font-size:13px;font-weight:600;color:var(--text)">ค้าปลีก</div>
+      <div style="font-size:11px;color:var(--text2)">ร้านค้า / แฟชั่น</div>
+    </div>
+    <div class="sector-card" onclick="selectSector('service','บริการ','🎯')">
+      <div style="font-size:22px;margin-bottom:4px">🎯</div>
+      <div style="font-size:13px;font-weight:600;color:var(--text)">บริการ</div>
+      <div style="font-size:11px;color:var(--text2)">ที่ปรึกษา / โรงเรียน</div>
+    </div>
+  </div>
+  <button class="btn-primary" onclick="startNewGame()">เริ่มเลย →</button>
+</div>
+
+<!-- SAVES -->
+<div id="s-saves" class="screen">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+    <button class="btn-sm" onclick="showScreen('s-menu')">← กลับ</button>
+    <h2 style="margin:0">เกมที่บันทึกไว้</h2>
+  </div>
+  <div id="saves-list"></div>
+</div>
+
+<!-- GAME -->
+<div id="s-game" class="screen">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <div>
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em">ธุรกิจ</div>
+      <div style="font-size:15px;font-weight:600;color:var(--text)" id="g-bizname">-</div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn-sm" onclick="saveGame()">💾 บันทึก</button>
+      <button class="btn-sm" onclick="showScreen('s-menu')">เมนู</button>
+    </div>
+  </div>
+  <div class="year-label">ปีที่ <span id="g-year">1</span> / 10</div>
+  <div class="prog-wrap"><div class="prog-bar" id="g-prog" style="width:10%"></div></div>
+  <div class="tab-row">
+    <button class="tab-btn active" onclick="switchTab('overview')">ภาพรวม</button>
+    <button class="tab-btn" onclick="switchTab('finance')">การเงิน</button>
+    <button class="tab-btn" onclick="switchTab('chart')">กราฟ</button>
+  </div>
+  <div id="tab-overview">
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-label">รายได้/ปี</div><div class="stat-value" id="g-rev">-</div><div class="stat-delta" id="g-rev-d"></div></div>
+      <div class="stat-card"><div class="stat-label">กำไรสุทธิ</div><div class="stat-value" id="g-profit">-</div><div class="stat-delta" id="g-margin"></div></div>
+      <div class="stat-card"><div class="stat-label">ชื่อเสียง</div><div class="stat-value" id="g-rep">50</div><div class="stat-delta neutral"></div></div>
+      <div class="stat-card"><div class="stat-label">ทีม</div><div class="stat-value" id="g-team">2</div><div class="stat-delta neutral"></div></div>
+    </div>
+    <div class="sit-box">
+      <span class="tag" id="g-tag">สถานการณ์</span>
+      <h3 id="g-sit-title">-</h3>
+      <p id="g-sit-desc" style="margin-top:5px"></p>
+    </div>
+    <div id="g-choices"></div>
+    <div id="g-result-msg" style="display:none;font-size:13px;padding:10px 13px;border-radius:var(--radius);background:var(--bg2);margin-top:9px;color:var(--text2);line-height:1.6"></div>
+    <button class="btn-primary" id="g-next-btn" onclick="nextTurn()" style="display:none">ปีถัดไป →</button>
+  </div>
+  <div id="tab-finance" style="display:none">
+    <div class="finance-row">
+      <div class="fin-card"><div class="stat-label">เงินสด</div><div class="stat-value up" id="f-cash">-</div></div>
+      <div class="fin-card"><div class="stat-label">หนี้สิน</div><div class="stat-value down" id="f-debt">-</div></div>
+      <div class="fin-card"><div class="stat-label">มูลค่าบริษัท</div><div class="stat-value" id="f-value">-</div></div>
+    </div>
+    <div style="margin-bottom:11px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;color:var(--text2)">งบประมาณที่ใช้ปีนี้</span>
+        <span style="font-size:12px;font-weight:600;color:var(--text)" id="f-budget-label">-</span>
+      </div>
+      <div class="budget-bar-wrap"><div class="budget-bar" id="f-budget-bar" style="width:60%;background:var(--blue)"></div></div>
+    </div>
+    <div style="font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">รายจ่ายหลัก</div>
+    <div id="f-expenses"></div>
+  </div>
+  <div id="tab-chart" style="display:none">
+    <div class="chart-wrap"><canvas id="miniChart"></canvas></div>
+    <div style="display:flex;gap:16px;margin-bottom:6px">
+      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><span style="width:10px;height:3px;background:#378ADD;display:inline-block;border-radius:2px"></span>รายได้</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><span style="width:10px;height:3px;background:#1D9E75;display:inline-block;border-radius:2px"></span>เงินสด</span>
+    </div>
+    <div class="event-log" id="g-log">ประวัติการตัดสินใจจะแสดงที่นี่</div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="s-result" class="screen">
+  <div class="hero-label">ผลลัพธ์ 10 ปี</div>
+  <h2 id="r-bizname">-</h2>
+  <div class="stat-row" style="margin-top:11px">
+    <div class="stat-card"><div class="stat-label">รายได้สุดท้าย</div><div class="stat-value up" id="r-rev">-</div></div>
+    <div class="stat-card"><div class="stat-label">เงินสด</div><div class="stat-value" id="r-cash">-</div></div>
+    <div class="stat-card"><div class="stat-label">ชื่อเสียง</div><div class="stat-value" id="r-rep">-</div></div>
+    <div class="stat-card"><div class="stat-label">คะแนน</div><div class="stat-value" id="r-score">-</div></div>
+  </div>
+  <div class="chart-wrap"><canvas id="finalChart"></canvas></div>
+  <div style="display:flex;gap:16px;margin-bottom:4px">
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><span style="width:10px;height:3px;background:#378ADD;display:inline-block;border-radius:2px"></span>รายได้</span>
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><span style="width:10px;height:3px;background:#1D9E75;display:inline-block;border-radius:2px"></span>เงินสด</span>
+  </div>
+  <div class="divider"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+    <h3>วิเคราะห์โดย AI</h3>
+    <span style="font-size:10px;color:var(--text3)">Claude</span>
+  </div>
+  <div class="analysis-box" id="r-analysis">● กำลังวิเคราะห์...</div>
+  <button class="btn-primary" onclick="showScreen('s-menu')" style="margin-top:16px">กลับเมนูหลัก</button>
+</div>
+
+<!-- SAVE MODAL -->
+<div class="modal-bg" id="save-modal">
+  <div class="modal-box">
+    <h3 style="margin-bottom:8px">บันทึกเกม</h3>
+    <p style="margin-bottom:12px">ตั้งชื่อ Save File</p>
+    <input type="text" id="save-name-input" placeholder="เช่น เซฟที่ 1" maxlength="30"/>
+    <div style="display:flex;gap:8px;margin-top:13px">
+      <button class="btn-primary" style="flex:1;margin:0" onclick="confirmSave()">บันทึก</button>
+      <button class="btn-outline" style="flex:1;margin:0;text-align:center" onclick="closeModal()">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SITS={food:[
+  {title:"วัตถุดิบราคาพุ่ง 30%",desc:"ซัพพลายเออร์แจ้งขึ้นราคาวัตถุดิบหลัก ต้นทุนจะเพิ่มขึ้นทันที",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"ขึ้นราคาอาหารตามต้นทุน",rev:+6,rep:-8,team:0,cash:-5,debt:0},{t:"หาซัพพลายเออร์ใหม่ ลงทุนเวลา",rev:-3,rep:+5,team:0,cash:-15,debt:0},{t:"ลดขนาดพอร์ชั่นแทน",rev:+3,rep:-12,team:0,cash:+5,debt:0}]},
+  {title:"โอกาส Delivery ออนไลน์",desc:"แพลตฟอร์ม Delivery กำลังบูม ค่าธรรมเนียม 28% แต่ฐานลูกค้าใหม่มหาศาล",tag:"โอกาส",tc:"tag-success",choices:[{t:"เข้าร่วมทุกแพลตฟอร์ม",rev:+22,rep:+10,team:+1,cash:-20,debt:0},{t:"สร้าง App Delivery ของตัวเอง",rev:+10,rep:+18,team:+2,cash:-80,debt:40},{t:"โฟกัสหน้าร้านอย่างเดียว",rev:-4,rep:+3,team:0,cash:+10,debt:0}]},
+  {title:"รีวิวแย่ Viral บน Social",desc:"ลูกค้าโพสต์รีวิวแย่เรื่องบริการช้า มียอดแชร์พุ่ง 50K",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"ออกโพสต์ขอโทษพร้อมแก้ไขทันที",rev:-3,rep:+18,team:0,cash:-10,debt:0},{t:"จ้างพนักงานเพิ่มเร่งบริการ",rev:-8,rep:+22,team:+2,cash:-40,debt:0},{t:"เพิกเฉยรอให้เรื่องซา",rev:-12,rep:-18,team:0,cash:0,debt:0}]},
+  {title:"แฟรนไชส์มาเสนอ",desc:"นักลงทุนต้องการซื้อแฟรนไชส์ พร้อมเงินทุนสนับสนุน 2 ล้าน",tag:"โอกาส",tc:"tag-success",choices:[{t:"ตอบรับและขยายสาขาทันที",rev:+45,rep:+12,team:+3,cash:+200,debt:0},{t:"ขอเวลาพัฒนามาตรฐานก่อน",rev:0,rep:+8,team:+1,cash:0,debt:0},{t:"ปฏิเสธรักษาความเป็นตัวเอง",rev:+6,rep:+10,team:0,cash:0,debt:0}]},
+  {title:"เชฟหลักได้รับ Offer คู่แข่ง",desc:"เชฟคู่ใจที่อยู่มา 3 ปีกำลังจะลาออก",tag:"ฉุกเฉิน",tc:"tag-warn",choices:[{t:"ขึ้นเงินเดือน 40% รั้งไว้",rev:-10,rep:+15,team:0,cash:-30,debt:0},{t:"ฝึกทีมและสร้างมาตรฐานสูตร",rev:-5,rep:+5,team:+1,cash:-20,debt:0},{t:"หาเชฟใหม่จากสถาบันสอนทำอาหาร",rev:-3,rep:-5,team:0,cash:-15,debt:0}]},
+  {title:"เทรนด์ Clean Food มาแรง",desc:"ผู้บริโภค Gen Z หันมาสนใจอาหารสุขภาพอย่างจริงจัง",tag:"เทรนด์",tc:"tag-info",choices:[{t:"ปรับเมนูเป็น Healthy เต็มตัว",rev:+18,rep:+22,team:0,cash:-25,debt:0},{t:"เพิ่มไลน์ Healthy เข้าบางส่วน",rev:+10,rep:+12,team:0,cash:-10,debt:0},{t:"รักษาเมนูเดิมที่ลูกค้าประจำชอบ",rev:+2,rep:-4,team:0,cash:0,debt:0}]},
+],tech:[
+  {title:"Server Down วันขายดี",desc:"ระบบล่มช่วง Promotion ใหญ่ มีผู้ใช้รอ 15,000 คน",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"ทุ่มทีม Engineering แก้ตลอดคืน",rev:-5,rep:+22,team:0,cash:-30,debt:0},{t:"ย้าย Cloud Provider ฉุกเฉิน",rev:-12,rep:+12,team:0,cash:-50,debt:0},{t:"แจ้ง Outage และให้ Credit ชดเชย",rev:-8,rep:+15,team:0,cash:-20,debt:0}]},
+  {title:"VC Series A เสนอลงทุน",desc:"Venture Capital ชั้นนำเสนอเงิน 10 ล้าน แลกหุ้น 25%",tag:"โอกาส",tc:"tag-success",choices:[{t:"รับเต็มจำนวนและเร่งขยาย",rev:+55,rep:+18,team:+4,cash:+1000,debt:0},{t:"ต่อรองขอลดเหลือ 18% หุ้น",rev:+25,rep:+12,team:+2,cash:+500,debt:0},{t:"ปฏิเสธ Bootstrapped ต่อ",rev:+8,rep:+6,team:0,cash:0,debt:0}]},
+  {title:"คู่แข่งยักษ์ Copy Feature เรา",desc:"บริษัท Big Tech ประกาศ Feature เดียวกับ USP หลักของเรา",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"เร่ง R&D สร้าง Feature ใหม่",rev:-10,rep:+22,team:+1,cash:-60,debt:0},{t:"โฟกัส Niche Market เฉพาะกลุ่ม",rev:+6,rep:+12,team:0,cash:-10,debt:0},{t:"ลดราคาแข่งขัน",rev:-18,rep:-6,team:0,cash:-20,debt:0}]},
+  {title:"Data Breach เกิดขึ้น",desc:"พบช่องโหว่ความปลอดภัย ข้อมูลผู้ใช้ 50K รายอาจรั่วไหล",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"แจ้งผู้ใช้และหน่วยงานทันที",rev:-5,rep:+16,team:0,cash:-40,debt:0},{t:"แก้ไขเงียบๆ โดยไม่แจ้ง",rev:+2,rep:-28,team:0,cash:-5,debt:0},{t:"จ้าง Security Firm ตรวจสอบทั้งระบบ",rev:-10,rep:+10,team:0,cash:-80,debt:0}]},
+  {title:"โอกาส Enterprise B2B",desc:"บริษัทขนาดใหญ่ 3 แห่งสนใจ แต่ต้องการ Custom Solution",tag:"โอกาส",tc:"tag-success",choices:[{t:"รับงานและสร้าง Enterprise Division",rev:+38,rep:+16,team:+3,cash:-50,debt:0},{t:"เสนอ Standard Plan ที่มีอยู่",rev:+12,rep:+6,team:0,cash:0,debt:0},{t:"โฟกัส Consumer Product ต่อ",rev:+5,rep:0,team:0,cash:+5,debt:0}]},
+  {title:"AI Disruption มาถึงแล้ว",desc:"เทคโนโลยี AI ใหม่อาจทำให้ Product ของเราล้าสมัยใน 2-3 ปี",tag:"เทรนด์",tc:"tag-warn",choices:[{t:"ลงทุน AI R&D อย่างเต็มตัว",rev:-15,rep:+28,team:+2,cash:-120,debt:60},{t:"รอดูทิศทางตลาดอีก 1 ปี",rev:+3,rep:-6,team:0,cash:+10,debt:0},{t:"Integrate AI เข้า Product ปัจจุบัน",rev:+12,rep:+16,team:+1,cash:-40,debt:0}]},
+],retail:[
+  {title:"คู่แข่งใหม่ลดราคา 50%",desc:"ร้านใหม่ทำ Promotion ราคาต่ำมาก ลูกค้าประจำหายไป 20%",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"ลดราคาสู้โดยตรง",rev:-18,rep:-4,team:0,cash:-30,debt:0},{t:"Premium Positioning เน้นคุณภาพ",rev:-5,rep:+22,team:0,cash:-15,debt:0},{t:"สร้าง Loyalty Program รักษาลูกค้า",rev:-8,rep:+16,team:+1,cash:-25,debt:0}]},
+  {title:"เปิด E-commerce",desc:"ลูกค้าขอซื้อออนไลน์ ตลาด E-com กำลังโต 35% ต่อปี",tag:"โอกาส",tc:"tag-success",choices:[{t:"เปิด E-commerce Platform ของตัวเอง",rev:+28,rep:+16,team:+2,cash:-60,debt:0},{t:"ขายผ่าน Shopee/Lazada",rev:+16,rep:+10,team:0,cash:-10,debt:0},{t:"โฟกัสหน้าร้านอย่างเดียว",rev:+4,rep:-4,team:0,cash:+5,debt:0}]},
+  {title:"สินค้า 500 ชิ้นมีตำหนิ",desc:"พบว่าสินค้า Lot ล่าสุดมีปัญหาคุณภาพ ลูกค้าเริ่มร้องเรียน",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"เรียกคืนและเปลี่ยนทั้งหมดฟรี",rev:-22,rep:+22,team:0,cash:-40,debt:0},{t:"ขายลดราคาพร้อมแจ้งข้อมูลชัดเจน",rev:-5,rep:+5,team:0,cash:-10,debt:0},{t:"ขายตามปกติแก้ปัญหาเป็นรายกรณี",rev:+5,rep:-22,team:0,cash:0,debt:0}]},
+  {title:"เทรนด์ Sustainable Product",desc:"ผู้บริโภคหันมาใส่ใจสิ่งแวดล้อม Eco-friendly กำลังบูม",tag:"เทรนด์",tc:"tag-info",choices:[{t:"เปลี่ยนสินค้าทั้งหมดเป็น Green",rev:-10,rep:+32,team:0,cash:-50,debt:0},{t:"เพิ่มไลน์ Eco เป็นตัวเลือกเสริม",rev:+12,rep:+16,team:0,cash:-20,debt:0},{t:"รอดูว่าเป็นเทรนด์ชั่วคราว",rev:+5,rep:-4,team:0,cash:0,debt:0}]},
+  {title:"โอกาสเปิดสาขา 2",desc:"ทำเลชั้นดีในห้างใหม่กำลังว่าง เจ้าของเสนอเงื่อนไขพิเศษ",tag:"โอกาส",tc:"tag-success",choices:[{t:"เปิดสาขาทันทีรับโอกาส",rev:+32,rep:+12,team:+3,cash:-150,debt:80},{t:"ทดสอบ Pop-up Store ก่อน 3 เดือน",rev:+10,rep:+8,team:+1,cash:-20,debt:0},{t:"รอเก็บเงินทุนให้พร้อมกว่านี้",rev:+5,rep:+2,team:0,cash:+15,debt:0}]},
+  {title:"Influencer ใหญ่สนใจรีวิว",desc:"Influencer 2M followers ติดต่อมา ค่าจ้างสูงแต่ reach กว้างมาก",tag:"โอกาส",tc:"tag-info",choices:[{t:"จ้าง Mega Influencer 2M",rev:+22,rep:+22,team:0,cash:-60,debt:0},{t:"จ้าง Micro Influencer 10 คนแทน",rev:+16,rep:+16,team:0,cash:-30,debt:0},{t:"ทำ Organic Content เองค่อยๆ",rev:+4,rep:+8,team:0,cash:-5,debt:0}]},
+],service:[
+  {title:"ลูกค้าหลัก 40% ยกเลิก",desc:"ลูกค้ารายใหญ่ที่สุดขอลดงบ ต้องยกเลิกสัญญา",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"เสนอ Package ลดราคา 30%",rev:-22,rep:+6,team:0,cash:-40,debt:0},{t:"เร่งหาลูกค้าใหม่ทดแทน",rev:-10,rep:+10,team:+1,cash:-25,debt:0},{t:"ปรับ Package ให้เหมาะกับงบใหม่",rev:-8,rep:+16,team:0,cash:-10,debt:0}]},
+  {title:"ตลาด SEA เปิดรับ",desc:"มีลูกค้าจากสิงคโปร์และมาเลเซียติดต่อมาพร้อมกัน",tag:"โอกาส",tc:"tag-success",choices:[{t:"ลงทุนขยายเข้าตลาด SEA เต็มตัว",rev:+45,rep:+22,team:+3,cash:-100,debt:50},{t:"เริ่มด้วย Remote Service ก่อน",rev:+16,rep:+12,team:+1,cash:-15,debt:0},{t:"โฟกัสตลาดในประเทศก่อน",rev:+8,rep:+5,team:0,cash:+5,debt:0}]},
+  {title:"ทีมหลัก 3 คนลาออกพร้อมกัน",desc:"ได้รับ Offer จากบริษัทใหญ่ เงินเดือนสูงกว่า 60%",tag:"วิกฤต",tc:"tag-danger",choices:[{t:"ขึ้นเงินเดือนทั้งทีมที่เหลือ 40%",rev:-14,rep:+16,team:0,cash:-50,debt:0},{t:"จ้าง Freelance ชั่วคราว",rev:-5,rep:-5,team:-1,cash:-20,debt:0},{t:"จ้างคนใหม่จากมหาวิทยาลัยชั้นนำ",rev:-8,rep:+5,team:+1,cash:-30,debt:0}]},
+  {title:"ค้นพบ Niche ใหม่ในตลาด",desc:"เห็น Gap ที่ยังไม่มีใครทำ ลูกค้าหลายรายเริ่มถามหา",tag:"โอกาส",tc:"tag-success",choices:[{t:"พัฒนาบริการใหม่ทันที",rev:+22,rep:+16,team:+2,cash:-40,debt:0},{t:"ทดสอบกับลูกค้าเก่าก่อน Pilot",rev:+8,rep:+10,team:0,cash:-10,debt:0},{t:"ศึกษาตลาดเพิ่มอีก 6 เดือน",rev:0,rep:+5,team:0,cash:-5,debt:0}]},
+  {title:"ชื่อเสียงดี Referral ไหลมา",desc:"ลูกค้าเก่าแนะนำ 5 ราย แต่ Capacity ไม่พอรับทั้งหมด",tag:"โอกาส",tc:"tag-success",choices:[{t:"รับทุกรายและจ้างคนเพิ่มทันที",rev:+28,rep:+5,team:+3,cash:-50,debt:0},{t:"เลือกรับ 3 รายที่ดีที่สุด",rev:+16,rep:+12,team:0,cash:0,debt:0},{t:"ทำ Waiting List รอขยาย Capacity",rev:+5,rep:+16,team:0,cash:+10,debt:0}]},
+  {title:"AI แทนที่บริการของเรา",desc:"Startup ใช้ AI ให้บริการคล้ายกันในราคาถูกกว่า 70%",tag:"เทรนด์",tc:"tag-warn",choices:[{t:"ลงทุน AI ลดต้นทุนแข่ง",rev:+12,rep:+10,team:-1,cash:-80,debt:30},{t:"เน้น Human Touch ที่ AI ทำไม่ได้",rev:+5,rep:+22,team:+1,cash:-15,debt:0},{t:"ลดราคาสู้ AI โดยตรง",rev:-10,rep:-5,team:-1,cash:-20,debt:0}]},
+]};
+
+let G={};
+let miniChartInst=null,finalChartInst=null;
+
+function fmt(n){const a=Math.abs(n),s=n<0?'-':'';if(a>=1000000)return s+'฿'+(a/1000000).toFixed(1)+'M';if(a>=1000)return s+'฿'+(a/1000).toFixed(0)+'K';return s+'฿'+Math.round(a);}
+function fmtD(n,u=''){return(n>0?'+':'')+n+u;}
+
+function saveApiKey(){
+  const k=document.getElementById('api-key-input').value.trim();
+  if(!k||!k.startsWith('sk-')){alert('API Key ไม่ถูกต้อง ต้องขึ้นต้นด้วย sk-ant-...');return;}
+  localStorage.setItem('bb_api_key',k);
+  document.getElementById('api-key-input').value='';
+  document.getElementById('api-status').textContent='✅ บันทึกแล้ว';
+  document.getElementById('api-status').style.color='var(--up)';
+  showNotif('บันทึก API Key แล้ว');
+}
+
+function getApiKey(){return localStorage.getItem('bb_api_key')||'';}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='s-saves')renderSaves();
+  if(id==='s-menu'){
+    const k=getApiKey();
+    if(k){document.getElementById('api-status').textContent='✅ พร้อมใช้งาน';document.getElementById('api-status').style.color='var(--up)';}
+  }
+}
+
+function selectSector(id,name,icon){
+  G._tmp={id,name,icon};
+  document.querySelectorAll('.sector-card').forEach(c=>c.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+}
+
+function startNewGame(){
+  const name=document.getElementById('bizNameInput').value.trim();
+  if(!name){document.getElementById('bizNameInput').style.borderColor='#E24B4A';return;}
+  if(!G._tmp){alert('กรุณาเลือกประเภทธุรกิจ');return;}
+  G={bizName:name,sector:G._tmp,year:1,revenue:100000,cash:200000,debt:0,rep:50,team:2,revHist:[100000],cashHist:[200000],decisions:[],log:[]};
+  showScreen('s-game');renderTurn();
+}
+
+function getExpenses(){const s=G.team*15000,o=Math.round(G.revenue*0.2),d=Math.round(G.debt*0.1);return{salaries:s,ops:o,debtPay:d,total:s+o+d};}
+function getProfit(){return G.revenue-getExpenses().total;}
+function getMargin(){const p=getProfit();return G.revenue>0?Math.round(p/G.revenue*100):0;}
+function getCompanyValue(){return Math.round(G.revenue*(G.rep/50)*2.5);}
+
+function renderTurn(){
+  const sit=SITS[G.sector.id][(G.year-1)%SITS[G.sector.id].length];
+  G.currentSit=sit;
+  document.getElementById('g-bizname').textContent=G.sector.icon+' '+G.bizName;
+  document.getElementById('g-year').textContent=G.year;
+  document.getElementById('g-prog').style.width=(G.year*10)+'%';
+  updateStats();updateFinance();
+  document.getElementById('g-sit-title').textContent=sit.title;
+  document.getElementById('g-sit-desc').textContent=sit.desc;
+  const tag=document.getElementById('g-tag');tag.textContent=sit.tag;tag.className='tag '+sit.tc;
+  const ch=document.getElementById('g-choices');ch.innerHTML='';
+  sit.choices.forEach((c,i)=>{const b=document.createElement('button');b.className='btn-outline';b.textContent=(i+1)+'.  '+c.t;b.onclick=()=>makeChoice(i);ch.appendChild(b);});
+  document.getElementById('g-result-msg').style.display='none';
+  document.getElementById('g-next-btn').style.display='none';
+  updateChart();
+}
+
+function updateStats(){
+  const p=getProfit(),m=getMargin();
+  document.getElementById('g-rev').textContent=fmt(G.revenue);
+  document.getElementById('g-profit').textContent=fmt(p);
+  document.getElementById('g-profit').className='stat-value '+(p>=0?'up':'down');
+  document.getElementById('g-margin').textContent='margin '+m+'%';
+  document.getElementById('g-margin').className='stat-delta '+(m>=0?'up':'down');
+  document.getElementById('g-rep').textContent=G.rep;
+  document.getElementById('g-rep').className='stat-value '+(G.rep>=70?'up':G.rep<30?'down':'neutral');
+  document.getElementById('g-team').textContent=G.team;
+}
+
+function updateFinance(){
+  const exp=getExpenses(),pct=Math.min(100,Math.round(exp.total/G.revenue*100));
+  document.getElementById('f-cash').textContent=fmt(G.cash);
+  document.getElementById('f-debt').textContent=fmt(G.debt);
+  document.getElementById('f-value').textContent=fmt(getCompanyValue());
+  document.getElementById('f-budget-label').textContent=fmt(exp.total)+' / '+fmt(G.revenue);
+  const bar=document.getElementById('f-budget-bar');bar.style.width=pct+'%';
+  bar.style.background=pct>90?'#E24B4A':pct>70?'#EF9F27':'#378ADD';
+  document.getElementById('f-expenses').innerHTML=
+    `<div class="result-item"><span style="font-size:12px;color:var(--text2)">เงินเดือนทีม (${G.team} คน)</span><span style="font-size:12px;font-weight:600">${fmt(exp.salaries)}</span></div>
+     <div class="result-item"><span style="font-size:12px;color:var(--text2)">ค่าดำเนินงาน</span><span style="font-size:12px;font-weight:600">${fmt(exp.ops)}</span></div>
+     ${exp.debtPay>0?`<div class="result-item"><span style="font-size:12px;color:var(--text2)">ชำระหนี้</span><span style="font-size:12px;font-weight:600;color:#D85A30">${fmt(exp.debtPay)}</span></div>`:''}
+     <div class="result-item" style="border-bottom:none"><span style="font-size:12px;font-weight:600">กำไรสุทธิ</span><span style="font-size:13px;font-weight:700;color:${getProfit()>=0?'#1D9E75':'#D85A30'}">${fmt(getProfit())}</span></div>`;
+}
+
+function makeChoice(idx){
+  const c=G.currentSit.choices[idx];
+  document.querySelectorAll('#g-choices .btn-outline').forEach((b,i)=>{b.disabled=true;if(i===idx)b.classList.add('selected');});
+  const rd=Math.round(c.rev*G.revenue/100),noise=Math.round(Math.random()*8000-3000);
+  G.revenue=Math.max(30000,G.revenue+rd+noise);
+  G.rep=Math.max(0,Math.min(100,G.rep+c.rep));
+  G.team=Math.max(1,G.team+c.team);
+  G.cash=Math.max(0,G.cash+getProfit()-(c.cash*1000||0)+noise/2);
+  G.debt=Math.max(0,G.debt+(c.debt*1000||0));
+  G.revHist.push(Math.round(G.revenue));G.cashHist.push(Math.round(G.cash));
+  G.log.unshift(`ปีที่${G.year}: ${G.currentSit.title} → "${c.t}"`);
+  G.decisions.push({year:G.year,sit:G.currentSit.title,choice:c.t,rev:c.rev,rep:c.rep});
+  const msgs=[];
+  if(c.rev>5)msgs.push('รายได้เพิ่มขึ้น');else if(c.rev<-5)msgs.push('รายได้ลดลงชั่วคราว');
+  if(c.rep>8)msgs.push('ชื่อเสียงดีขึ้น');else if(c.rep<-8)msgs.push('ชื่อเสียงลดลง');
+  if(c.team>0)msgs.push('ทีมโตขึ้น +'+c.team+' คน');
+  const rm=document.getElementById('g-result-msg');rm.textContent=msgs.join('  •  ')||'ผ่านช่วงนี้ไปแล้ว';rm.style.display='block';
+  updateStats();updateFinance();updateChart();
+  document.getElementById('g-log').textContent=G.log.slice(0,8).join('\n');
+  document.getElementById('g-next-btn').textContent=G.year>=10?'ดูผลลัพธ์ 10 ปี →':'ปีถัดไป →';
+  document.getElementById('g-next-btn').style.display='block';
+}
+
+function nextTurn(){if(G.year>=10){showResult();return;}G.year++;renderTurn();}
+
+function switchTab(tab){
+  ['overview','finance','chart'].forEach(t=>document.getElementById('tab-'+t).style.display=t===tab?'block':'none');
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['overview','finance','chart'][i]===tab));
+  if(tab==='chart')updateChart();
+}
+
+function updateChart(){
+  if(miniChartInst)miniChartInst.destroy();
+  const ctx=document.getElementById('miniChart');if(!ctx)return;
+  miniChartInst=new Chart(ctx,{type:'line',data:{labels:G.revHist.map((_,i)=>'ปี'+i),datasets:[
+    {label:'รายได้',data:G.revHist,borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.08)',fill:true,tension:0.4,pointRadius:3},
+    {label:'เงินสด',data:G.cashHist,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.06)',fill:true,tension:0.4,pointRadius:3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmt(v),font:{size:10}},grid:{color:'rgba(128,128,128,0.08)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+}
+
+function showResult(){
+  showScreen('s-result');
+  document.getElementById('r-bizname').textContent=G.sector.icon+' '+G.bizName;
+  document.getElementById('r-rev').textContent=fmt(G.revenue);
+  document.getElementById('r-cash').textContent=fmt(G.cash);
+  document.getElementById('r-rep').textContent=G.rep+'/100';
+  const score=Math.max(0,Math.round((G.revenue/1000)*0.4+G.cash/500+G.rep*12+G.team*300-G.debt/200));
+  document.getElementById('r-score').textContent=score.toLocaleString();
+  if(finalChartInst)finalChartInst.destroy();
+  finalChartInst=new Chart(document.getElementById('finalChart'),{type:'line',data:{labels:G.revHist.map((_,i)=>'ปี'+i),datasets:[
+    {label:'รายได้',data:G.revHist,borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#378ADD'},
+    {label:'เงินสด',data:G.cashHist,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.06)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#1D9E75'}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmt(v),font:{size:10}},grid:{color:'rgba(128,128,128,0.08)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+  callAI();
+}
+
+async function callAI(){
+  const key=getApiKey();
+  if(!key){document.getElementById('r-analysis').textContent='⚠️ กรุณาใส่ Anthropic API Key ในหน้าเมนูก่อน\nรับ Key ฟรีได้ที่ console.anthropic.com';return;}
+  const dec=G.decisions.map(d=>`ปีที่${d.year}: ${d.sit} → ${d.choice} (รายได้${fmtD(d.rev,'%')}, ชื่อเสียง${fmtD(d.rep,'')})`).join('\n');
+  const prompt=`คุณเป็นที่ปรึกษาธุรกิจมืออาชีพ วิเคราะห์ผลงาน 10 ปีของ "${G.bizName}" (${G.sector.name})\n\nผลลัพธ์: รายได้ ${fmt(G.revenue)}, เงินสด ${fmt(G.cash)}, หนี้ ${fmt(G.debt)}, ชื่อเสียง ${G.rep}/100, ทีม ${G.team} คน\n\nการตัดสินใจ:\n${dec}\n\nวิเคราะห์ 3 ส่วน (รวมไม่เกิน 160 คำ ภาษาไทย กระชับ):\n1. 💪 จุดแข็งด้านการบริหาร (2 ประเด็น)\n2. ⚠️ ความเสี่ยงและสิ่งที่ควรปรับ (2 ประเด็น)\n3. 🚀 แนวโน้มและโอกาสใน 5 ปีข้างหน้า`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    if(data.error){document.getElementById('r-analysis').textContent='❌ API Error: '+data.error.message;return;}
+    document.getElementById('r-analysis').textContent=data.content?.map(b=>b.text||'').join('')||'ไม่สามารถวิเคราะห์ได้';
+  }catch(e){document.getElementById('r-analysis').textContent='❌ ไม่สามารถเชื่อมต่อได้: '+e.message;}
+}
+
+function saveGame(){document.getElementById('save-name-input').value=G.bizName+' - ปีที่ '+G.year;document.getElementById('save-modal').classList.add('open');}
+function closeModal(){document.getElementById('save-modal').classList.remove('open');}
+function confirmSave(){
+  const name=document.getElementById('save-name-input').value.trim()||('Save '+Date.now());
+  const saves=getSaves();saves['save_'+Date.now()]={name,date:new Date().toLocaleDateString('th'),state:JSON.parse(JSON.stringify(G))};
+  localStorage.setItem('biz_saves',JSON.stringify(saves));closeModal();showNotif('บันทึกแล้ว: '+name);
+}
+function getSaves(){try{return JSON.parse(localStorage.getItem('biz_saves')||'{}')}catch{return{}}}
+function renderSaves(){
+  const saves=getSaves(),keys=Object.keys(saves),list=document.getElementById('saves-list');
+  if(!keys.length){list.innerHTML='<p style="text-align:center;padding:24px;color:var(--text2)">ยังไม่มีเกมที่บันทึกไว้</p>';return;}
+  list.innerHTML=keys.reverse().map(k=>{const s=saves[k];return`<div class="save-item"><div><div style="font-size:13px;font-weight:600;color:var(--text)">${s.name}</div><div style="font-size:11px;color:var(--text2)">${s.date} · ${s.state.sector?.name||''} · ปีที่ ${s.state.year}</div></div><div style="display:flex;gap:6px"><button class="btn-sm" onclick="loadGame('${k}')">โหลด</button><button class="btn-sm" style="color:#D85A30" onclick="deleteSave('${k}')">ลบ</button></div></div>`;}).join('');
+}
+function loadGame(id){const saves=getSaves();if(!saves[id])return;G=JSON.parse(JSON.stringify(saves[id].state));showScreen('s-game');renderTurn();}
+function deleteSave(id){const saves=getSaves();delete saves[id];localStorage.setItem('biz_saves',JSON.stringify(saves));renderSaves();}
+function showNotif(msg){const n=document.createElement('div');n.className='notif';n.textContent=msg;document.body.appendChild(n);setTimeout(()=>n.remove(),2500);}
+
+// init
+window.onload=()=>{const k=getApiKey();if(k){document.getElementById('api-status').textContent='✅ พร้อมใช้งาน';document.getElementById('api-status').style.color='var(--up)';}};
+</script>
+</div>
+</body>
+</html>
